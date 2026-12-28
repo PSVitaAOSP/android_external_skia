@@ -249,6 +249,26 @@ static void swizzle_index_to_n32_skipZ(
 
     src += offset;
     SkPMColor* SK_RESTRICT dst = (SkPMColor*)dstRow;
+    if (deltaSrc == 1) {
+        int x = 0;
+        for (; x + 4 <= dstWidth; x += 4) {
+            SkPMColor c0 = ctable[src[x + 0]];
+            SkPMColor c1 = ctable[src[x + 1]];
+            SkPMColor c2 = ctable[src[x + 2]];
+            SkPMColor c3 = ctable[src[x + 3]];
+            if (c0 != 0) dst[x + 0] = c0;
+            if (c1 != 0) dst[x + 1] = c1;
+            if (c2 != 0) dst[x + 2] = c2;
+            if (c3 != 0) dst[x + 3] = c3;
+        }
+        for (; x < dstWidth; x++) {
+            SkPMColor c = ctable[src[x]];
+            if (c != 0) {
+                dst[x] = c;
+            }
+        }
+        return;
+    }
     for (int x = 0; x < dstWidth; x++) {
         SkPMColor c = ctable[*src];
         if (c != 0) {
