@@ -17,6 +17,8 @@ ninja -C out/Release dm nanobench ; and ./out/Release/dm --match Blend_opts ; an
 
 #if SK_CPU_SSE_LEVEL >= SK_CPU_SSE_LEVEL_SSE41
     #include <immintrin.h>
+#elif defined(SK_ARM_HAS_NEON)
+    #include <arm_neon.h>
 #endif
 
 namespace SK_OPTS_NS {
@@ -63,6 +65,42 @@ static inline void srcover_srgb_srgb_4(uint32_t* dst, const uint32_t* src) {
                 if (_mm_testc_si128(pixels, alphaMask)) {
                     store(dst, pixels);
                 } else if (!_mm_testz_si128(pixels, alphaMask)) {
+                    srcover_srgb_srgb_4(dst, src);
+                }
+
+                dst += 4;
+                src += 4;
+            }
+
+            count = count & 3;
+            while (count-- > 0) {
+                srcover_srgb_srgb_1(dst++, *src++);
+            }
+        }
+    }
+
+#elif defined(SK_ARM_HAS_NEON)
+
+    static void srcover_srgb_srgb(
+            uint32_t* dst, const uint32_t* const srcStart, int ndst, const int nsrc) {
+        const uint32x4_t alphaMask = vdupq_n_u32(0xFF000000u);
+        while (ndst > 0) {
+            int count = SkTMin(ndst, nsrc);
+            ndst -= count;
+            const uint32_t* src = srcStart;
+            const uint32_t* end = dst + (count & ~3);
+
+            while (dst < end) {
+                uint32x4_t pixels = vld1q_u32(src);
+                uint32x4_t alphas = vandq_u32(pixels, alphaMask);
+                uint32x2_t a_min2 = vmin_u32(vget_low_u32(alphas), vget_high_u32(alphas));
+                uint32x2_t a_max2 = vmax_u32(vget_low_u32(alphas), vget_high_u32(alphas));
+                uint32_t a_min = vget_lane_u32(vpmin_u32(a_min2, a_min2), 0);
+                uint32_t a_max = vget_lane_u32(vpmax_u32(a_max2, a_max2), 0);
+
+                if (a_min == 0xFF000000u) {
+                    vst1q_u32(dst, pixels);
+                } else if (a_max != 0) {
                     srcover_srgb_srgb_4(dst, src);
                 }
 
