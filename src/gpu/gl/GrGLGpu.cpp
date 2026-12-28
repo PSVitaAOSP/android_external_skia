@@ -2678,8 +2678,51 @@ void GrGLGpu::onResolveRenderTarget(GrRenderTarget* target) {
                 GL_CALL(BlitFramebuffer(l, b, r, t, l, b, r, t,
                                         GR_GL_COLOR_BUFFER_BIT, GR_GL_NEAREST));
             }
+            if (GrGLCaps::kInvalidate_InvalidateFBType == this->glCaps().invalidateFBType()) {
+                static const GrGLenum kAttachments[] = {
+                    GR_GL_COLOR_ATTACHMENT0,
+                    GR_GL_DEPTH_ATTACHMENT,
+                    GR_GL_STENCIL_ATTACHMENT,
+                };
+                GL_CALL(InvalidateFramebuffer(GR_GL_READ_FRAMEBUFFER, 3, kAttachments));
+            }
         }
         rt->flagAsResolved();
+    }
+}
+
+void GrGLGpu::discard(GrRenderTarget* renderTarget) {
+    SkASSERT(renderTarget);
+    if (!this->caps()->discardRenderTargetSupport()) {
+        return;
+    }
+    GrGLRenderTarget* glRT = static_cast<GrGLRenderTarget*>(renderTarget);
+    if (renderTarget->uniqueID() != fHWBoundRenderTargetUniqueID) {
+        fHWBoundRenderTargetUniqueID.makeInvalid();
+        fStats.incRenderTargetBinds();
+        GL_CALL(BindFramebuffer(GR_GL_FRAMEBUFFER, glRT->renderFBOID()));
+    }
+    static const GrGLenum kDefaultAttachments[] = {
+        GR_GL_COLOR,
+        GR_GL_DEPTH,
+        GR_GL_STENCIL,
+    };
+    static const GrGLenum kFBOAttachments[] = {
+        GR_GL_COLOR_ATTACHMENT0,
+        GR_GL_DEPTH_ATTACHMENT,
+        GR_GL_STENCIL_ATTACHMENT,
+    };
+    const GrGLenum* attachments = (0 == glRT->renderFBOID()) ? kDefaultAttachments
+                                                             : kFBOAttachments;
+    switch (this->glCaps().invalidateFBType()) {
+        case GrGLCaps::kInvalidate_InvalidateFBType:
+            GL_CALL(InvalidateFramebuffer(GR_GL_FRAMEBUFFER, 3, attachments));
+            break;
+        case GrGLCaps::kDiscard_InvalidateFBType:
+            GL_CALL(DiscardFramebuffer(GR_GL_FRAMEBUFFER, 3, attachments));
+            break;
+        case GrGLCaps::kNone_InvalidateFBType:
+            break;
     }
 }
 

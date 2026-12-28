@@ -36,6 +36,7 @@ public:
             fRenderTarget = target;
         }
         SkASSERT(target == fRenderTarget);
+        fGpu->discard(target);
     }
 
     void inlineUpload(GrOpFlushState* state, GrDrawOp::DeferredUploadFn& upload,
