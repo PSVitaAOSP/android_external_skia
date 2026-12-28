@@ -854,6 +854,17 @@ cc_library {
         "libwebp-decode",
         "libwebp-encode",
     ],
+
+    target: {
+        android_arm: {
+            cflags: [
+                "-fprofile-use=device/sony/vita/pgo/skia.profdata",
+                "-Wno-profile-instr-out-of-date",
+                "-Wno-profile-instr-unprofiled",
+                "-Wno-backend-plugin",
+            ],
+        },
+    },
 }
 
 cc_test {
