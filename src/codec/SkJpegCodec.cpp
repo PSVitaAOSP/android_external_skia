@@ -340,11 +340,9 @@ SkISize SkJpegCodec::onGetScaledDimensions(float desiredScale) const {
         num = 1;
     }
 
-    // Set up a fake decompress struct in order to use libjpeg to calculate output dimensions
-    jpeg_decompress_struct dinfo;
-    sk_bzero(&dinfo, sizeof(dinfo));
-    dinfo.image_width = this->getInfo().width();
-    dinfo.image_height = this->getInfo().height();
+    // Let libjpeg calculate the output dimensions on a copy of the decoder's struct: libjpeg-turbo
+    // 3 reads its private master state (the lossless flag) there, which a zeroed struct lacks
+    jpeg_decompress_struct dinfo = *fDecoderMgr->dinfo();
     dinfo.global_state = fReadyState;
     calc_output_dimensions(&dinfo, num, denom);
 
@@ -455,12 +453,9 @@ bool SkJpegCodec::onDimensionsSupported(const SkISize& size) {
     const unsigned int dstWidth = size.width();
     const unsigned int dstHeight = size.height();
 
-    // Set up a fake decompress struct in order to use libjpeg to calculate output dimensions
-    // FIXME: Why is this necessary?
-    jpeg_decompress_struct dinfo;
-    sk_bzero(&dinfo, sizeof(dinfo));
-    dinfo.image_width = this->getInfo().width();
-    dinfo.image_height = this->getInfo().height();
+    // Let libjpeg calculate the output dimensions on a copy of the decoder's struct: libjpeg-turbo
+    // 3 reads its private master state (the lossless flag) there, which a zeroed struct lacks
+    jpeg_decompress_struct dinfo = *fDecoderMgr->dinfo();
     dinfo.global_state = fReadyState;
 
     // libjpeg-turbo can scale to 1/8, 1/4, 3/8, 1/2, 5/8, 3/4, 7/8, and 1/1
