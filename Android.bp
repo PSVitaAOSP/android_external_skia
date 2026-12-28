@@ -7,7 +7,7 @@ cc_library {
         "-fexceptions",
         "-Wno-unused-parameter",
         "-U_FORTIFY_SOURCE",
-        "-D_FORTIFY_SOURCE=1",
+        "-D_FORTIFY_SOURCE=0",
         "-DSKIA_IMPLEMENTATION=1",
         "-DATRACE_TAG=ATRACE_TAG_VIEW",
     ],
